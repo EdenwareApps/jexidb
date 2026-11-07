@@ -1016,6 +1016,29 @@ export default class IndexManager {
       return result;
     }
     
+    // Handle $or queries - union of the branch results
+    if (criteria.$or && Array.isArray(criteria.$or)) {
+      const orResult = new Set();
+
+      for (const orCondition of criteria.$or) {
+        const branchLines = this.query(orCondition, options);
+        for (const lineNumber of branchLines) {
+          orResult.add(lineNumber);
+        }
+      }
+
+      // Other fields at the root level still narrow the union (AND semantics)
+      const otherCriteria = { ...criteria };
+      delete otherCriteria.$or;
+
+      if (Object.keys(otherCriteria).length > 0) {
+        const otherResults = this.query(otherCriteria, options);
+        return new Set([...orResult].filter(x => otherResults.has(x)));
+      }
+
+      return orResult;
+    }
+
     // Handle $and queries with parallel processing optimization
     if (criteria.$and && Array.isArray(criteria.$and)) {
       // OPTIMIZATION: Process conditions in parallel for better performance

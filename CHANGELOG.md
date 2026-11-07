@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.6] - 2026-11-07
+
+### 🐛 Bug fix — `$or` (and nested logical operators) on term-mapped indexed fields
+
+A term-mapped `array:string` field queried **inside** `$or` / `$and` / `$not` returned
+**0 rows**, even though the same condition at the root returned the expected records:
+
+```js
+db.find({ nameTerms: 'warner' })                                  // 4 rows
+db.find({ $or: [{ nameTerms: 'warner' }] })                       // 0 rows  (bug)
+db.find({ $and: [{ mediaType: 'live' }, { $or: [{ nameTerms: 'warner' }, { nameTerms: 'discovery' }] }] })
+```
+
+Root causes and fixes (all in `QueryManager` / `IndexManager`):
+
+- `preprocessQuery()` was **not recursive**, so conditions inside `$and`/`$or`/`$not` never
+  became `{ $in: [...] }`. It now recurses into logical operators (nested `null` comparisons,
+  e.g. `$not: { field: null }`, are passed through instead of being rejected).
+- `matchesFieldCondition()` compared the **stored term IDs** (`[1, 2]`) with the raw query
+  value (`'warner'`). For term-mapped fields both sides are now translated to terms before
+  matching, so the streaming path resolves them correctly.
+- `shouldUseStreaming()` exempted only `$and`/`$not` from the "is every field indexed?" test,
+  so any top-level `$or` fell into streaming. Indexability is now decided by
+  `_isCriteriaIndexable()` / `_isFieldConditionIndexable()`, which handle `$and`, `$or` and
+  `$not` recursively at any depth.
+- `IndexManager.query()` had **no `$or` support** (unlike `$and`/`$not`). It now returns the
+  union of the branches, intersected with the remaining root-level conditions.
+- Streaming pre-filtering dropped `$or` from `_getIndexableFields()` /
+  `_extractIndexableCriteria()` while `_matchesCriteriaOptimized()` still skipped those fields
+  as "already filtered" — which returned **every** pre-filtered record instead of the ones
+  matching the `$or`. `$or` is now pre-filtered only when **every** branch is index-backed,
+  and the matcher skips exactly the fields the pre-filter actually answered
+  (`options._prefilteredFields`).
+
+Adds `test/or-operator-term-mapping.test.js` covering the direct query, `$or` with one and
+multiple branches, `$or` with `$in`, `$or` nested in `$and` (the Megacubo meta-entry shape),
+`$not` inside `$and`, `count()` and `findOne()`, with and without `termMapping` and
+`indexedQueryMode: 'strict'`.
+
 ## [2.2.5] - 2026-09-05
 
 ### ⚡ Performance — partial/regex search resolved on the index (no full-file streaming)
