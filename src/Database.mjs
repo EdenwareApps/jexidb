@@ -596,6 +596,11 @@ class Database extends EventEmitter {
       throw new Error('The "fields" option is mandatory and must be an object with at least one field definition. Example: { fields: { id: "number", name: "string" } }')
     }
     
+    // Normalize the indexes option BEFORE term mapping detection: an indexes array
+    // (e.g. ['nameTerms']) must become { nameTerms: 'array:string' } first, otherwise
+    // auto-detection sees no 'array:string' entries and silently returns no fields.
+    this.prepareIndexConfiguration()
+
     // CRITICAL FIX: Initialize serializer first - this was missing and causing crashes
     this.serializer = new Serializer(this.opts)
     
@@ -635,9 +640,6 @@ class Database extends EventEmitter {
       }
     }
     
-    // Prepare index configuration for IndexManager
-    this.prepareIndexConfiguration()
-
     // Validate configuration after conversion
     this.validateIndexConfiguration()
 

@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.7] - 2026-11-07
+
+### 🐛 Bug fix — term mapping auto-detection ignored array-form `indexes`
+
+When `indexes` was given as an **array** and `termMappingFields` was omitted, the database
+reported no term-mapped fields while still storing term IDs for every indexed `array:string`
+field:
+
+```js
+const db = new Database(file, {
+  fields: { nameTerms: 'array:string', groups: 'array:string' },
+  indexes: ['nameTerms', 'groups']          // array form, termMappingFields omitted
+})
+
+await db.init()
+db.termManager.termMappingFields            // []            (bug)
+db.getTermMappingFields()                   // []            (bug)
+// ...but after insert, `groups` is stored as [2] instead of ['Movies']
+```
+
+`prepareIndexConfiguration()` normalizes an `indexes` array into
+`{ field: 'array:string' }`, but it ran *after* `getTermMappingFields()`. Detection therefore
+iterated the array positions (`'0'`, `'1'`) instead of field names and found no `array:string`
+entries, while the write paths — which re-derive the list after normalization — still applied
+mapping. The two views of the same configuration disagreed.
+
+Fix: `initializeManagers()` now normalizes `opts.indexes` **before** term mapping detection, so
+`termManager.termMappingFields`, `getTermMappingFields()` and the stored data always agree.
+Explicit `termMappingFields` (including `[]` to disable mapping) still takes precedence.
+
+Added `test/term-mapping-autodetect.test.js` covering array-form and object-form indexes,
+explicit overrides, `[]` and querying auto-detected fields.
+
 ## [2.2.6] - 2026-11-07
 
 ### 🐛 Bug fix — `$or` (and nested logical operators) on term-mapped indexed fields
