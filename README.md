@@ -5,8 +5,6 @@
 **The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management** - Schema-Enforced, Streaming-Ready, No Native Dependencies
 
 <p align="center">
-  <img width="170" src="https://edenware.app/jexidb/images/jexidb-logo-icon.jpg" alt="JexiDB - JavaScript EXtended Intelligent DataBase for Node.js and Electron applications" title="JexiDB - JavaScript EXtended Intelligent DataBase logo" />
-  &nbsp;&nbsp;
   <img width="300" src="https://edenware.app/jexidb/images/jexidb-mascot-koala-hero.webp" alt="JexiDB mascot, a koala in a purple hoodie with headphones leaning on a stack of database servers" title="JexiDB mascot" />
 </p>
 
@@ -503,7 +501,7 @@ If JexiDB helps your project, consider supporting its development:
 
 **The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management**
 
-**Built with ❤️ for the JavaScript community**
+**Built by [Edenware](https://edenware.app) with ❤️ for the NodeJS community**
 
 ---
 
