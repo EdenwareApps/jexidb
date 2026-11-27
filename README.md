@@ -5,7 +5,9 @@
 **The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management** - Schema-Enforced, Streaming-Ready, No Native Dependencies
 
 <p align="center">
-  <img width="270" src="https://edenware.app/jexidb/images/jexidb-logo-icon.jpg" alt="JexiDB - JavaScript EXtended Intelligent DataBase for Node.js and Electron applications" title="JexiDB - JavaScript EXtended Intelligent DataBase logo" />
+  <img width="170" src="https://edenware.app/jexidb/images/jexidb-logo-icon.jpg" alt="JexiDB - JavaScript EXtended Intelligent DataBase for Node.js and Electron applications" title="JexiDB - JavaScript EXtended Intelligent DataBase logo" />
+  &nbsp;&nbsp;
+  <img width="300" src="https://edenware.app/jexidb/images/jexidb-mascot-koala-hero.webp" alt="JexiDB mascot, a koala in a purple hoodie with headphones leaning on a stack of database servers" title="JexiDB mascot" />
 </p>
 
 <div align="center">
@@ -142,6 +144,10 @@ For many use cases, yes! JexiDB offers:
 JexiDB provides SQL-like structure and data consistency in pure JavaScript, but without the complexity of server setup or native dependencies. It's perfect for applications that need structured data without the overhead of full database systems.
 
 ## Quick Start - 5 Minutes to Database
+
+<p align="center">
+  <img width="220" src="https://edenware.app/jexidb/images/jexidb-mascot-koala-code.webp" alt="JexiDB mascot coding on a laptop" title="JexiDB mascot writing your first database" />
+</p>
 
 ### Installation
 
@@ -484,7 +490,7 @@ MIT License - see the [LICENSE](LICENSE) file for details.
 ---
 
 <p align="center">
-  <img width="380" src="https://edenware.app/jexidb/images/jexidb-mascot3.jpg" alt="JexiDB mascot - JavaScript EXtended Intelligent DataBase for desktop applications" title="JexiDB - JavaScript EXtended Intelligent DataBase mascot" />
+  <img width="300" src="https://edenware.app/jexidb/images/jexidb-mascot-koala-close.webp" alt="JexiDB mascot hugging a glowing purple database" title="JexiDB - JavaScript EXtended Intelligent DataBase mascot" />
 </p>
 
 ## Support the Project
