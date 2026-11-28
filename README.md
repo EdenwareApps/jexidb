@@ -422,9 +422,22 @@ npm run test:coverage # Relatório de cobertura
 - **[📖 Full Documentation](docs/README.md)** - Complete documentation index
 - **[🔧 API Reference](docs/API.md)** - Detailed API documentation
 - **[💡 Examples](docs/EXAMPLES.md)** - Practical examples and use cases
+- **[🔄 Migration Guide](docs/MIGRATION.md)** - Import existing data from other databases
 - **[🚀 Getting Started](docs/README.md#quick-start)** - Quick start guide
 
 ## Migration Guide
+
+Coming from another database? The [migration guide](docs/MIGRATION.md) covers export recipes
+for SQLite, PostgreSQL, MySQL, MongoDB, NeDB and Lowdb, plus the type/API translation tables
+and a verification checklist.
+
+For a one-command import, use [`jexidb-import`](packages/jexidb-import/README.md):
+
+```bash
+npm install --save-dev jexidb-import
+npx jexidb-import users.csv --dry-run                            # inspect inferred types
+npx jexidb-import users.csv --schema users.schema.json -o users.jdb
+```
 
 ### Coming from Other Databases
 

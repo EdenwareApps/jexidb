@@ -22,6 +22,14 @@ Practical examples and real-world use cases:
 - Performance optimization techniques
 - Error handling strategies
 
+### 🔄 [Migration Guide](MIGRATION.md)
+Bring existing data into JexiDB:
+- The three rules that break naive migrations
+- Export recipes for SQLite, PostgreSQL, MySQL, MongoDB, NeDB and Lowdb
+- Type mapping between SQL types and JexiDB field types
+- API translation table (NeDB/Lowdb to JexiDB)
+- Indexing, term mapping and verification checklist
+
 ## 🎯 Quick Start
 
 If you're new to JexiDB, start with these resources:

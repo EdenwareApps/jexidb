@@ -1,0 +1,42 @@
+{
+  "name": "jexidb-import",
+  "version": "0.1.0",
+  "description": "Convert CSV, TSV, NDJSON and JSON files into JexiDB .jdb databases.",
+  "type": "module",
+  "bin": {
+    "jexidb-import": "./bin/jexidb-import.js"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "jexidb": ">=2.2.9"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "author": "EdenwareApps",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EdenwareApps/jexidb.git",
+    "directory": "packages/jexidb-import"
+  },
+  "keywords": [
+    "jexidb",
+    "csv",
+    "tsv",
+    "ndjson",
+    "import",
+    "convert",
+    "database"
+  ]
+}

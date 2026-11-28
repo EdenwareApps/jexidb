@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Migration tooling
+
+- New [migration guide](docs/MIGRATION.md): the three rules that break naive migrations,
+  export recipes for SQLite, PostgreSQL, MySQL, MongoDB, NeDB and Lowdb, type mapping,
+  API translation table and a verification checklist.
+- New `packages/jexidb-import` CLI (separate package, not published with core): streams
+  CSV, TSV, NDJSON, JSON and gzipped files into a `.jdb` database. Type inference is
+  conservative (zero-padded codes stay strings, `id` is always a string), `--dry-run`
+  reports before writing, and the resolved schema is saved next to the database because
+  JexiDB requires `fields` to reopen a file.
+
 ## [2.2.9] - 2026-11-28
 
 ### Metadata and documentation only
