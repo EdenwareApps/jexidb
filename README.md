@@ -431,11 +431,13 @@ Coming from another database? The [migration guide](docs/MIGRATION.md) covers ex
 for SQLite, PostgreSQL, MySQL, MongoDB, NeDB and Lowdb, plus the type/API translation tables
 and a verification checklist.
 
-For a one-command import, use [`jexidb-import`](packages/jexidb-import/README.md):
+For a one-command import, use [`jexidb-import`](packages/jexidb-import/README.md)
+([npm](https://www.npmjs.com/package/jexidb-import)):
 
 ```bash
 npm install --save-dev jexidb-import
 npx jexidb-import users.csv --dry-run                            # inspect inferred types
+npx jexidb-import users.csv --write-schema users.schema.json     # save the schema
 npx jexidb-import users.csv --schema users.schema.json -o users.jdb
 ```
 

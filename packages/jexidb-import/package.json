@@ -4,7 +4,7 @@
   "description": "Convert CSV, TSV, NDJSON and JSON files into JexiDB .jdb databases.",
   "type": "module",
   "bin": {
-    "jexidb-import": "./bin/jexidb-import.js"
+    "jexidb-import": "bin/jexidb-import.js"
   },
   "exports": {
     ".": "./src/index.mjs"
