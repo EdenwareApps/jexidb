@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.9] - 2026-11-28
+
+### Metadata and documentation only
+
+No library code changed in this release.
+
+- `package.json` now declares `funding`, and `.github/FUNDING.yml` adds the sponsor
+  button, so both npm and GitHub surface a way to support maintenance.
+- README rewritten around the constraint JexiDB solves: the absolute claims are gone,
+  a "When JexiDB is not the right choice" section was added, benchmark caveats moved
+  above the tables, and the install command corrected to `npm install jexidb`.
+- Donation links fixed (`item_name=jexidb`, previously `megacubo.tv`).
+- `package-lock.json` realigned with `package.json` (it had been left at 2.2.7).
+
 ## [2.2.8] - 2026-11-28
 
 ### ⚡ Test suite — faster default run and stable timing bounds
