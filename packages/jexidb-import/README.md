@@ -58,6 +58,9 @@ await db.close()
 
 Force a format with `--format csv` when the extension is missing or misleading.
 
+A CSV without a header row must be declared with `--no-header`; the columns are then named
+`column_1`, `column_2`, ... — rename them in the schema file if the names matter.
+
 ## Type inference rules
 
 Inference is deliberately conservative, because a wrong type silently corrupts data:
@@ -89,8 +92,9 @@ guess is wrong.
     --term-mapping <f>  enable term mapping for a field; repeatable or comma-separated
     --batch-size <n>    records per write batch (default: 1000)
     --limit <n>         import at most n records
+    --no-header         CSV/TSV has no header row (columns become column_1, column_2, ...)
     --dry-run           scan and report the schema without writing anything
-    --force             overwrite the output file if it exists
+    --force             overwrite the output file (and its .idx.jdb index) if it exists
     --no-schema-file    do not write <out>.schema.json
     --json              print the report as JSON (for scripts)
 -q, --quiet             suppress progress output
@@ -100,6 +104,28 @@ guess is wrong.
 
 Valid types for `--schema`: `string`, `number`, `boolean`, `array:string`, `array:number`,
 `array:boolean`, `array`, `object`, `auto`.
+
+## Reading the output
+
+```
+Input:    channels.csv (csv, delimiter ",")
+Scanned:  8421 record(s)
+
+Field   Type          Values  Empty
+------  ------------  ------  -----
+id      string        8421    0
+name    string        8421    0
+tags    array:string  8421    1287
+```
+
+- **Scanned** is how many records were read to infer the types.
+- **Values** / **Empty** are counts, so a column that is almost always empty is obvious.
+- The schema and the first record are printed **before** the database is written.
+- `Warnings` explain mixed columns, ignored indexes and duplicate ids.
+- The last line says `Imported N record(s) ... (verified)` — *verified* means the number
+  reported by the writer matches a fresh `count()` on the written database.
+
+`--dry-run` needs no `jexidb` installed, so it is safe to run before adding dependencies.
 
 ## Schema file
 
@@ -136,7 +162,16 @@ console.log(report.fields, report.importedRecords, report.warnings)
 
 Pass `dryRun: true` to get the report without writing anything, or `schema: './schema.json'`
 to skip inference. The resolved schema is written next to the database unless you pass
-`schemaFile: false`.
+`schemaFile: false`. `onScanned(report)` is called before the database is written, and
+`onProgress(inserted, scanned)` during the write.
+
+### Caveats worth knowing
+
+- **Duplicate `id`s are imported, not rejected.** JexiDB does not enforce unique ids, so a
+  source with repeated ids keeps every row and `findOne({ id })` returns whichever comes
+  first. The import warns with the count.
+- **`--force` replaces the database and its `.idx.jdb` index.** A leftover index would
+  otherwise describe records that no longer exist.
 
 ## Migration from another database
 

@@ -1,6 +1,6 @@
 const VALUE_FLAGS = new Map([
-  ['--out', 'out'],
-  ['-o', 'out'],
+  ['--out', 'output'],
+  ['-o', 'output'],
   ['--format', 'format'],
   ['-f', 'format'],
   ['--delimiter', 'delimiter'],
@@ -14,6 +14,7 @@ const VALUE_FLAGS = new Map([
 ])
 
 const BOOLEAN_FLAGS = new Map([
+  ['--no-header', 'noHeader'],
   ['--dry-run', 'dryRun'],
   ['--force', 'force'],
   ['--no-schema-file', 'noSchemaFile'],
@@ -87,6 +88,7 @@ export function parseArgs (argv) {
   }
   options.input = positional[0]
   if (options.noSchemaFile) options.schemaFile = false
+  if (options.noHeader) options.hasHeader = false
 
   return options
 }
@@ -106,6 +108,7 @@ Options
       --term-mapping <f>  enable term mapping for a field; repeatable or comma-separated
       --batch-size <n>    records per write batch (default: 1000)
       --limit <n>         import at most n records
+      --no-header         CSV/TSV has no header row (columns become column_1, column_2, ...)
       --dry-run           scan and report the schema without writing anything
       --force             overwrite the output file if it exists
       --no-schema-file    do not write <out>.schema.json next to the database

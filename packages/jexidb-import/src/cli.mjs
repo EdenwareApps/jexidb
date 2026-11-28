@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, HELP } from './args.mjs'
 import { convert, writeSchemaFile, defaultOutput, ImportError } from './convert.mjs'
@@ -10,14 +11,11 @@ function pad (text, width) {
   return value.length >= width ? value : value + ' '.repeat(width - value.length)
 }
 
-function printReport (report, { dryRun, quiet }) {
-  if (quiet) return
-
+function printSchema (report) {
   const lines = []
   const delimiter = report.delimiter === '\t' ? 'tab' : report.delimiter
   lines.push(`Input:    ${report.input} (${report.format}${delimiter ? `, delimiter "${delimiter}"` : ''})`)
   if (report.scannedRecords !== null) lines.push(`Scanned:  ${report.scannedRecords} record(s)`)
-  lines.push(`Output:   ${report.output || `${defaultOutput(report.input)} (dry run, not written)`}`)
   lines.push('')
 
   const rows = Object.entries(report.fields).map(([field, type]) => {
@@ -55,10 +53,9 @@ function printReport (report, { dryRun, quiet }) {
     for (const warning of report.warnings) lines.push(`  - ${warning}`)
   }
 
-  if (dryRun && report.samples.length) {
-    lines.push('', 'Sample record:')
+  if (report.samples.length) {
+    lines.push('', 'First record:')
     lines.push(JSON.stringify(report.samples[0], null, 2))
-    lines.push('', 'Nothing was written. Re-run without --dry-run to import, or use --write-schema to review the schema.')
   }
 
   process.stdout.write(lines.join('\n') + '\n')
@@ -87,13 +84,16 @@ export async function main (argv) {
   }
 
   const dryRun = options.dryRun || options.writeSchema !== undefined
+  const silent = options.quiet || options.json
 
   try {
     const report = await convert({
       ...options,
       dryRun,
+      // Printed before anything is written, so the schema in use is never a surprise.
+      onScanned: info => { if (!silent) printSchema(info) },
       onProgress: (inserted, total) => {
-        if (options.quiet || options.json) return
+        if (silent) return
         if (!process.stderr.isTTY) return
         const totalText = total ? `/${total}` : ''
         process.stderr.write(`\r  imported ${inserted}${totalText}`)
@@ -101,26 +101,51 @@ export async function main (argv) {
       }
     })
 
-    if (!dryRun && process.stderr.isTTY && !options.quiet && !options.json) {
-      process.stderr.write('\n')
-    }
+    if (!dryRun && !silent && process.stderr.isTTY) process.stderr.write('\n')
 
     if (options.writeSchema !== undefined) {
-      const target = options.writeSchema || `${defaultOutput(report.input).replace(/\.jdb$/, '')}.schema.json`
+      const target = path.resolve(
+        options.writeSchema || `${defaultOutput(report.input).replace(/\.jdb$/i, '')}.schema.json`
+      )
       await writeSchemaFile(target, report)
-      printReport({ ...report, warnings: report.warnings }, { dryRun: true, quiet: options.quiet || options.json })
-      if (!options.quiet && !options.json) process.stdout.write(`\nSchema written to ${target}\n`)
-    } else if (options.json) {
+      if (!silent) {
+        process.stdout.write(
+          `\nSchema written to ${target}\n` +
+          'Review or edit it, then import with:\n' +
+          `  jexidb-import ${report.input} --schema ${target}\n`
+        )
+      }
+      return 0
+    }
+
+    if (options.json) {
       process.stdout.write(JSON.stringify({ ...report, dryRun }, null, 2) + '\n')
-    } else {
-      printReport(report, { dryRun, quiet: options.quiet })
-      if (!dryRun) {
-        process.stdout.write(`\nImported ${report.importedRecords} record(s) into ${report.output}\n`)
-        if (report.schemaFile) {
-          process.stdout.write(
-            `Schema saved to ${report.schemaFile} — JexiDB needs it to reopen the database as { fields: ... }\n`
-          )
-        }
+      return 0
+    }
+
+    if (dryRun) {
+      process.stdout.write(
+        '\nNothing was written. Re-run without --dry-run to import, or use --write-schema to save this schema.\n'
+      )
+      return 0
+    }
+
+    if (!options.quiet) {
+      // Warnings raised while writing are not part of the table printed above.
+      const late = report.warnings.filter(warning => /duplicate id|insertBatch reported/.test(warning))
+      if (late.length) {
+        process.stdout.write('\nWarnings:')
+        for (const warning of late) process.stdout.write(`\n  - ${warning}`)
+        process.stdout.write('\n')
+      }
+      const verified = report.countedRecords === report.importedRecords ? ' (verified)' : ''
+      process.stdout.write(
+        `\nImported ${report.importedRecords} record(s) into ${report.output}${verified}\n`
+      )
+      if (report.schemaFile) {
+        process.stdout.write(
+          `Schema saved to ${report.schemaFile} — pass it back as { fields } to reopen the database.\n`
+        )
       }
     }
 

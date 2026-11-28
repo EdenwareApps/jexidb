@@ -76,18 +76,16 @@ export async function * readCsvRows (file, { delimiter = ',' } = {}) {
       } else if (char === delimiter) {
         row.push(field)
         field = ''
-      } else if (char === '\n') {
+      } else if (char === '\n' || char === '\r') {
+        const isCrLf = char === '\r' && chunk[i + 1] === '\n'
+        if (isCrLf) i++
+
         row.push(field)
         field = ''
-        yield row
+        // Blank lines (a trailing newline, a "\r\n" after "\n", an empty
+        // separator line) must not become records full of empty values.
+        if (!(row.length === 1 && row[0] === '')) yield row
         row = []
-      } else if (char === '\r') {
-        if (chunk[i + 1] !== '\n') {
-          row.push(field)
-          field = ''
-          yield row
-          row = []
-        }
       } else {
         field += char
       }
@@ -95,10 +93,8 @@ export async function * readCsvRows (file, { delimiter = ',' } = {}) {
   }
 
   if (inQuotes) throw new Error(`Unterminated quoted field in ${file}`)
-  if (field !== '' || row.length > 0) {
-    row.push(field)
-    yield row
-  }
+  row.push(field)
+  if (!(row.length === 1 && row[0] === '')) yield row
 }
 
 /** Turns a header row into unique, trimmed field names. */

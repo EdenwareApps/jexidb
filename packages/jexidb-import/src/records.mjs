@@ -5,19 +5,25 @@ import { readNdjson, readJsonArray } from './json.mjs'
  * Yields `{ record, extra }` where `extra` counts values beyond the header width
  * (only possible for CSV input).
  */
-export async function * readRecords ({ file, format, delimiter, limit = Infinity }) {
+export async function * readRecords ({ file, format, delimiter, limit = Infinity, hasHeader = true }) {
   let count = 0
 
   if (format === 'csv' || format === 'tsv') {
     const separator = delimiter || (format === 'tsv' ? '\t' : await detectDelimiter(file))
     const rows = readCsvRows(file, { delimiter: separator })
-    const first = await rows.next()
-    if (first.done) throw new Error(`${file} is empty`)
-    const headers = normalizeHeaders(first.value)
+
+    let headers = null
+    if (hasHeader) {
+      const first = await rows.next()
+      if (first.done) throw new Error(`${file} is empty`)
+      headers = normalizeHeaders(first.value)
+    }
 
     for await (const row of rows) {
       if (count >= limit) return
       count++
+      // Without a header the columns are named after their position.
+      if (!headers) headers = normalizeHeaders(new Array(row.length).fill(''))
       const record = {}
       for (let i = 0; i < headers.length && i < row.length; i++) {
         record[headers[i]] = row[i]

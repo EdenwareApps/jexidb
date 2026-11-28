@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Database } from 'jexidb'
@@ -159,4 +160,70 @@ test('accepts the CLI-style index and termMapping option names', async () => {
 test('reports a missing input as an ImportError', async () => {
   const dir = await tempDir()
   await assert.rejects(convert({ input: path.join(dir, 'nope.csv'), dryRun: true }), ImportError)
+})
+
+test('overwrites cleanly with --force, discarding a stale index sidecar', async () => {
+  const dir = await tempDir()
+  const input = path.join(dir, 'people.csv')
+  const output = path.join(dir, 'people.jdb')
+  const indexFile = output.replace(/\.jdb$/i, '.idx.jdb')
+  await fs.writeFile(input, CSV, 'utf8')
+
+  await convert({ input, output })
+  // Simulate a leftover sidecar from an earlier, different import.
+  await fs.writeFile(indexFile, 'stale-index', 'utf8')
+
+  const report = await convert({ input, output, force: true })
+  assert.equal(report.importedRecords, 3)
+  assert.equal(report.countedRecords, 3)
+
+  const records = await readAll(output)
+  assert.equal(records.length, 3)
+})
+
+test('warns about duplicate ids instead of failing silently', async () => {  const dir = await tempDir()
+  const input = path.join(dir, 'people.csv')
+  const output = path.join(dir, 'people.jdb')
+  await fs.writeFile(
+    input,
+    ['id,name', '1,Ana', '1,Bob', '2,Cid', ''].join('\n'),
+    'utf8'
+  )
+
+  const report = await convert({ input, output })
+  assert.equal(report.importedRecords, 3)
+  assert.match(report.warnings.join('\n'), /1 duplicate id/)
+})
+
+test('reports the scanned schema before writing the database', async () => {
+  const dir = await tempDir()
+  const input = path.join(dir, 'people.csv')
+  const output = path.join(dir, 'people.jdb')
+  await fs.writeFile(input, CSV, 'utf8')
+
+  const seen = []
+  await convert({
+    input,
+    output,
+    onScanned: report => seen.push({ fields: report.fields, outputExists: existsSync(output) })
+  })
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].fields.name, 'string')
+  assert.equal(seen[0].outputExists, false)
+})
+
+test('imports a headerless CSV with positional column names', async () => {
+  const dir = await tempDir()
+  const input = path.join(dir, 'raw.csv')
+  const output = path.join(dir, 'raw.jdb')
+  await fs.writeFile(input, '1,Silva,10\n2,Bob,20\n', 'utf8')
+
+  const report = await convert({ input, output, hasHeader: false })
+  assert.equal(report.importedRecords, 2)
+  assert.deepEqual(Object.keys(report.fields), ['column_1', 'column_2', 'column_3'])
+  assert.deepEqual(Object.values(report.fields), ['number', 'string', 'number'])
+
+  const records = await readAll(output)
+  assert.equal(records.length, 2)
+  assert.equal(records.find(record => record.column_2 === 'Bob').column_3, 20)
 })

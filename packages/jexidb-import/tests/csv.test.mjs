@@ -31,6 +31,17 @@ test('parses quoted fields, escaped quotes and CRLF line endings', async () => {
   ])
 })
 
+test('does not turn blank lines into empty records', async () => {
+  const crlf = await tempFile('crlf.csv', 'id,name\r\n1,a\r\n\r\n2,b\r\n')
+  assert.deepEqual(await collect(crlf), [['id', 'name'], ['1', 'a'], ['2', 'b']])
+
+  const lf = await tempFile('lf.csv', 'id,name\n1,a\n\n2,b\n\n')
+  assert.deepEqual(await collect(lf), [['id', 'name'], ['1', 'a'], ['2', 'b']])
+
+  const bomCrlf = await tempFile('bom-crlf.csv', '\uFEFFid,name\r\n1,a\r\n')
+  assert.deepEqual(await collect(bomCrlf), [['id', 'name'], ['1', 'a']])
+})
+
 test('handles a BOM and a missing trailing newline', async () => {
   const file = await tempFile('data.csv', '\uFEFFa,b\n1,2')
   const rows = await collect(file)

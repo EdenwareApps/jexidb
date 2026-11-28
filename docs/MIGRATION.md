@@ -12,7 +12,7 @@ There are two ways to do that:
 
 Both end at the same place. This guide covers the recipes and the traps.
 
-## The three rules that break naive migrations
+## The rules that break naive migrations
 
 1. **`fields` is mandatory.** Every `Database` instance needs it, *including* when opening an
    existing file. Keep the schema somewhere in your project (a JSON file, a module) and reuse
@@ -21,6 +21,15 @@ Both end at the same place. This guide covers the recipes and the traps.
    `id`. A typo or a forgotten column disappears without any error.
 3. **`save()` is explicit.** Inserts are written when you call `save()` (or when an insert
    session with `enableAutoSave` commits). Forgetting it loses everything.
+
+Two more that only show up mid-migration:
+
+- **`id`s are not unique by contract.** JexiDB keeps whatever `id` you give; duplicate ids
+  from the source database survive and make `findOne({ id })` ambiguous. `jexidb-import`
+  warns with the count — decide whether to keep or regenerate them.
+- **The `.idx.jdb` sidecar belongs to the database.** Replacing a `.jdb` without replacing
+  its index leaves an index that points at records that no longer exist. `--force` handles
+  both files.
 
 If your data matters, verify it after importing (see [Verifying the import](#verifying-the-import)).
 

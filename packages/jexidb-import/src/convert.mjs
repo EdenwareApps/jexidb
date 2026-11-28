@@ -1,12 +1,29 @@
 import fs from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { Database } from 'jexidb'
 import { detectFormat } from './detect.mjs'
 import { readRecords, detectDelimiter } from './records.mjs'
 import { inferSchema, coerceRecord, SUPPORTED_FIELD_TYPES } from './infer.mjs'
 
 export class ImportError extends Error {}
+
+let DatabaseConstructor = null
+
+/**
+ * Loaded lazily so `--dry-run` works before JexiDB is installed, and so a
+ * missing peer dependency produces a readable message.
+ */
+async function loadDatabase () {
+  if (DatabaseConstructor) return DatabaseConstructor
+  try {
+    ;({ Database: DatabaseConstructor } = await import('jexidb'))
+  } catch {
+    throw new ImportError(
+      'the "jexidb" package is required to write the database; install it with "npm install jexidb"'
+    )
+  }
+  return DatabaseConstructor
+}
 
 async function assertReadable (file) {
   try {
@@ -78,7 +95,31 @@ export async function convert (options) {
   const limit = options.limit && options.limit > 0 ? Number(options.limit) : Infinity
   const coerceStrings = format === 'csv' || format === 'tsv'
 
+  const output = path.resolve(options.output || defaultOutput(input))
+  const indexFile = output.replace(/\.jdb$/i, '.idx.jdb')
+
+  // Checked before scanning so a one-million-row file is not read just to be
+  // rejected at the end.
+  if (!options.dryRun) {
+    for (const target of [output, indexFile]) {
+      if (existsSync(target) && !options.force) {
+        throw new ImportError(
+          `${target} already exists; pass --force to overwrite it, or -o to write somewhere else`
+        )
+      }
+    }
+  }
+
   const warnings = []
+  const hasHeader = options.hasHeader !== false
+  const readSource = limitOverride =>
+    readRecords({
+      file: input,
+      format,
+      delimiter,
+      hasHeader,
+      limit: limitOverride === undefined ? limit : limitOverride
+    })
   let fields
   let notes = {}
   let samples = []
@@ -94,15 +135,22 @@ export async function convert (options) {
       options.termMappingFields = schema.termMappingFields
     }
   } else {
-    const inferred = await inferSchema(readRecords({ file: input, format, delimiter, limit }), {
-      coerceStrings
-    })
+    const inferred = await inferSchema(readSource(), { coerceStrings })
     if (inferred.recordCount === 0) throw new ImportError(`${input} contains no records`)
     fields = inferred.fields
     notes = inferred.notes
     samples = inferred.samples
     scanned = inferred.recordCount
     warnings.push(...inferred.warnings)
+  }
+
+  // The samples must show what will be stored, not the raw source text.
+  samples = samples.map(record => coerceRecord(record, fields))
+  if (!samples.length) {
+    for await (const { record } of readSource(1)) {
+      samples = [coerceRecord(record, fields)]
+      break
+    }
   }
 
   const requestedIndexes = options.indexes ?? options.index
@@ -133,27 +181,35 @@ export async function convert (options) {
     samples,
     scannedRecords: scanned,
     importedRecords: 0,
+    countedRecords: undefined,
     output: null,
     schemaFile: null
   }
 
+  // Reported before anything is written, so the schema being used is visible
+  // even in a non-dry run.
+  if (options.onScanned) options.onScanned(report)
+
   if (options.dryRun) return report
 
-  const output = path.resolve(options.output || defaultOutput(input))
   report.output = output
 
-  if (existsSync(output) && !options.force) {
-    throw new ImportError(`${output} already exists; pass --force to overwrite it`)
+  for (const target of [output, indexFile]) {
+    if (existsSync(target)) await fs.rm(target, { force: true })
   }
-  if (existsSync(output)) await fs.rm(output, { force: true })
 
   await fs.mkdir(path.dirname(output), { recursive: true })
+
+  const Database = await loadDatabase()
 
   const db = new Database(output, {
     fields,
     indexes: indexes.length ? indexes : undefined,
     termMappingFields: termMappingFields.length ? termMappingFields : undefined
   })
+
+  const seenIds = new Set()
+  let duplicateIds = 0
 
   try {
     await db.init()
@@ -170,14 +226,20 @@ export async function convert (options) {
       if (options.onProgress) options.onProgress(inserted, scanned)
     }
 
-    for await (const { record } of readRecords({ file: input, format, delimiter, limit })) {
-      batch.push(coerceRecord(record, fields))
+    for await (const { record } of readSource()) {
+      const coerced = coerceRecord(record, fields)
+      if (coerced.id !== undefined) {
+        if (seenIds.has(coerced.id)) duplicateIds++
+        else seenIds.add(coerced.id)
+      }
+      batch.push(coerced)
       if (batch.length >= batchSize) await flush()
     }
     await flush()
 
     await db.save()
     report.importedRecords = inserted
+    report.countedRecords = await db.count()
   } catch (error) {
     try { await db.close() } catch {}
     if (report.importedRecords || error instanceof ImportError) throw error
@@ -185,6 +247,19 @@ export async function convert (options) {
   }
 
   await db.close()
+
+  if (duplicateIds > 0) {
+    warnings.push(
+      `${duplicateIds} duplicate id(s): JexiDB does not enforce unique ids, so all rows were ` +
+      'imported and findOne({ id }) may return any of them'
+    )
+  }
+  if (report.countedRecords !== undefined && report.countedRecords !== report.importedRecords) {
+    warnings.push(
+      `insertBatch reported ${report.importedRecords} record(s) but the database contains ` +
+      `${report.countedRecords}; verify the import before using it`
+    )
+  }
 
   // JexiDB requires `fields` on every Database instance, even when reopening an
   // existing file, so the resolved schema is saved next to the database.

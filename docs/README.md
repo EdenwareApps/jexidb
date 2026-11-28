@@ -24,7 +24,7 @@ Practical examples and real-world use cases:
 
 ### 🔄 [Migration Guide](MIGRATION.md)
 Bring existing data into JexiDB:
-- The three rules that break naive migrations
+- The rules that break naive migrations
 - Export recipes for SQLite, PostgreSQL, MySQL, MongoDB, NeDB and Lowdb
 - Type mapping between SQL types and JexiDB field types
 - API translation table (NeDB/Lowdb to JexiDB)

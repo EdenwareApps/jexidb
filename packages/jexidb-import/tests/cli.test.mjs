@@ -35,7 +35,7 @@ test('parses value flags, repeated flags and --flag=value', () => {
     '--delimiter', 'tab', '--batch-size', '500', '--dry-run'
   ])
   assert.equal(options.input, 'in.csv')
-  assert.equal(options.out, 'out.jdb')
+  assert.equal(options.output, 'out.jdb')
   assert.deepEqual(options.index, ['a', 'b,c'])
   assert.equal(options.delimiter, '\t')
   assert.equal(options.batchSize, '500')
@@ -95,4 +95,36 @@ test('returns exit code 1 for a missing input file', async () => {
   const result = await capture([path.join(os.tmpdir(), 'jexidb-import-does-not-exist.csv')])
   assert.equal(result.code, 1)
   assert.match(result.stderr, /file not found/)
+})
+
+test('writes to the path given with -o and overwrites it with --force', async () => {
+  const { dir, input } = await tempCsv()
+  const target = path.join(dir, 'custom.jdb')
+
+  const first = await capture([input, '-o', target])
+  assert.equal(first.code, 0)
+  assert.match(first.stdout, /Imported 2 record\(s\)/)
+
+  const again = await capture([input, '-o', target])
+  assert.equal(again.code, 1)
+  assert.match(again.stderr, /--force/)
+  // The existing database must not be scanned or touched on failure.
+  assert.match(again.stderr, /custom\.jdb already exists/)
+
+  const forced = await capture([input, '-o', target, '--force', '--quiet'])
+  assert.equal(forced.code, 0)
+  const files = (await fs.readdir(dir)).sort()
+  assert.ok(files.includes('custom.jdb'))
+  assert.ok(files.includes('custom.schema.json'))
+})
+
+test('reports a duplicate id warning after writing', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'jexidb-import-cli-'))
+  const input = path.join(dir, 'dup.csv')
+  await fs.writeFile(input, 'id,name\n1,Silva\n1,Bob\n', 'utf8')
+
+  const result = await capture([input])
+  assert.equal(result.code, 0)
+  assert.match(result.stdout, /1 duplicate id/)
+  assert.match(result.stdout, /\(verified\)/)
 })
