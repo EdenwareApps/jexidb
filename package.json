@@ -1,6 +1,6 @@
 {
   "name": "jexidb",
-  "version": "2.2.7",
+  "version": "2.2.8",
   "type": "module",
   "description": "JexiDB is a pure JS NPM library for managing data on disk efficiently, without the need for a server.",
   "main": "./dist/Database.cjs",
@@ -14,7 +14,7 @@
   "scripts": {
     "test": "node scripts/run-tests.js",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage && npm run clean:test-files",
+    "test:coverage": "jest --coverage --detectOpenHandles && npm run clean:test-files",
     "test:legacy": "node --expose-gc test/test.mjs",
     "clean:test-files": "node scripts/clean-test-files.js",
     "build": "rollup -c",

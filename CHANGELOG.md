@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.8] - 2026-11-28
+
+### ⚡ Test suite — faster default run and stable timing bounds
+
+No library code changed in this release; only the test configuration and two wall-clock
+assertions.
+
+- `collectCoverage` and `detectOpenHandles` are now **opt-in**, through `npm run test:coverage`.
+  Both add heavy overhead to every run and are not needed for a normal pass. `npm test` over
+  the 50 on-disk integration suites went from ~500 s to ~70 s.
+- Jest `testTimeout` raised from 10 s to 30 s. These suites write to disk and many run with
+  `debugMode`, so a single test can exceed 10 s on slower machines or under load — a different
+  set of suites failed on each run with the old budget.
+- Widened the wall-clock performance assertions in `iterate-method` and `term-mapping`
+  (1000-record `iterate()`, plus insert / save / query / load bounds) for the same reason.
+  They still catch real regressions, just not disk jitter.
+
 ## [2.2.7] - 2026-11-07
 
 ### 🐛 Bug fix — term mapping auto-detection ignored array-form `indexes`

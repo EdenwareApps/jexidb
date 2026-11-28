@@ -466,9 +466,10 @@ describe('Term Mapping Tests', () => {
       console.log(`Query completed in ${queryTime}ms, found ${results.length} results`)
 
       expect(results.length).to.be.greaterThan(0)
-      expect(insertTime).to.be.lessThan(500) // OPTIMIZED: Should complete within 500ms
-      expect(saveTime).to.be.lessThan(1000) // OPTIMIZED: Save should be fast
-      expect(queryTime).to.be.lessThan(300) // OPTIMIZED: Query should be very fast
+      // Bounds guard against gross regressions; they leave headroom for slow/loaded machines.
+      expect(insertTime).to.be.lessThan(2000)
+      expect(saveTime).to.be.lessThan(3000)
+      expect(queryTime).to.be.lessThan(1000)
     })
 
     it('should save and load large datasets efficiently', async () => {
@@ -513,8 +514,8 @@ describe('Term Mapping Tests', () => {
       const termStats = newDb.termManager.getStats()
       expect(termStats.totalTerms).to.equal(35) // 20 + 10 + 5 unique terms
 
-      expect(saveTime).to.be.lessThan(1500) // OPTIMIZED: Save should be fast
-      expect(loadTime).to.be.lessThan(1000) // OPTIMIZED: Load should be very fast
+      expect(saveTime).to.be.lessThan(3000)
+      expect(loadTime).to.be.lessThan(3000)
     })
   })
 

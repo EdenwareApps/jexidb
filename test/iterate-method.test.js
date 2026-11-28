@@ -168,7 +168,7 @@ describe('Database.iterate() Method', () => {
       const elapsed = Date.now() - startTime
       
       expect(count).toBe(1000)
-      expect(elapsed).toBeLessThan(5000) // Should complete in under 5 seconds
+      expect(elapsed).toBeLessThan(15000) // Guards against gross regressions; slow/loaded machines need headroom
       
       // Verify modifications were applied
       const sample = await db.findOne({ id: 1 })
