@@ -1,6 +1,6 @@
 # JexiDB API Documentation
 
-## The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management
+## A pure-JS embedded database with on-disk data and indexes
 
 JexiDB offers a complete API for CRUD operations with advanced queries, optimized for desktop applications.
 

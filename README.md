@@ -2,7 +2,7 @@
 
 **JEXIDB** = **J**avaScript **EX**tended **I**ntelligent **D**ata**B**ase
 
-**The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management** - Schema-Enforced, Streaming-Ready, No Native Dependencies
+**A pure-JS embedded database that keeps your data on disk** - schema-enforced, index-backed, streaming reads, and nothing native to compile on any platform
 
 <p align="center">
   <img width="300" src="https://edenware.app/jexidb/images/jexidb-mascot-koala-hero.webp" alt="JexiDB mascot, a koala in a purple hoodie with headphones leaning on a stack of database servers" title="JexiDB mascot" />
@@ -17,15 +17,17 @@
 [![GitHub stars](https://img.shields.io/github/stars/EdenwareApps/jexidb?style=flat-square)](https://github.com/EdenwareApps/jexidb)
 [![GitHub issues](https://img.shields.io/github/issues/EdenwareApps/jexidb?style=flat-square)](https://github.com/EdenwareApps/jexidb/issues)
 
-**⚡ High-Performance • 💾 Persistent • 🧠 Memory Efficient • 🚀 Production Ready**
+**💾 Disk-backed • 🧠 Never loads the whole file • 📋 Schema-enforced • 🖥️ Electron, NW.js, plain Node.js**
 
 [📖 Documentation](docs/README.md) • [💡 Examples](docs/EXAMPLES.md) • [🔧 API Reference](docs/API.md) • [🚀 Quick Start](#quick-start---5-minutes-to-database)
+
+**Used in production by [Megacubo](https://megacubo.tv)** - a desktop app with large, growing channel lists. [Why JexiDB exists](#why-jexidb-exists)
 
 </div>
 
 ## Table of Contents
 
-- [Why Developers Choose JexiDB](#why-developers-choose-jexidb)
+- [Why JexiDB Exists](#why-jexidb-exists)
 - [JexiDB vs Other JavaScript Databases](#jexidb-vs-other-javascript-databases)
 - [Performance Benchmarks](#performance-benchmarks)
 - [Frequently Asked Questions](#frequently-asked-questions)
@@ -36,27 +38,37 @@
 
 ---
 
-## What Makes JexiDB Unique
+## Why JexiDB Exists
 
-**The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management**
+JexiDB came out of a concrete problem: a desktop app ([Megacubo](https://megacubo.tv), an IPTV player)
+had to keep large and growing channel lists on disk, and read or update them without loading
+everything into RAM.
 
-JexiDB stands out among JavaScript databases by combining **pure JavaScript simplicity** with **enterprise-grade data management**. While other JS databases offer basic persistence, JexiDB provides **intelligent memory management** and **structured data enforcement** that traditional document databases lack.
+At the time, the pure-JS options fell into two groups:
 
-### Unique Advantages Over Other JavaScript Databases
+- **Native-backed** (SQLite and friends) - solid, but every platform and Electron version needs its own
+  prebuilt binary or a local compiler toolchain.
+- **Pure JS, memory-first** (Lowdb, LokiJS, NeDB) - trivial to install, but the dataset lives in RAM,
+  which stops being viable once the file grows.
 
-🚀 **Pure JavaScript, No Compromises** - 100% JavaScript, no native dependencies, WASM, or compilation required. Compatible with both CommonJS and ESM modules
+JexiDB is the third option: **pure JavaScript, data on disk, indexes on disk, and reads that touch only
+the records a query needs.**
 
-💾 **Intelligent Disk Persistence** - JSONL files with compressed persistent indexes, not memory-only storage
+### What JexiDB is good at
 
-📋 **Schema Enforcement** - Structured data model like SQL tables, ensuring data consistency in pure JavaScript
+🚀 **No build step** - 100% JavaScript, no native modules, no WASM, no toolchain. CommonJS and ESM
 
-🧠 **Smart Memory Management** - Point reading and streaming operations, handles millions of records without loading everything into RAM
+💾 **Data stays on disk** - JSONL storage with compressed persistent indexes, not memory-only storage
 
-🔍 **Advanced Query Optimization** - MongoDB-like operators with automatic term mapping for 77% size reduction
+📋 **Schema enforcement** - Required fields are validated on write, giving SQL-table-like consistency in plain JS
 
-⚡ **Production-Ready Performance** - Compressed indexes, streaming operations, and automatic optimization
+🧠 **Datasets larger than RAM** - Point reading plus streaming (`iterate()`, `walk()`) instead of slurping the file
 
-🖥️ **Desktop-First Design** - Optimized for Electron, NW.js, and local Node.js applications from the ground up
+🔍 **Indexed queries** - MongoDB-like operators, persistent compressed indexes, optional term mapping for repetitive strings
+
+🔒 **Controlled writes** - Explicit `save()`, queued operations, atomic file swap, optional cross-process sentinel
+
+🖥️ **Desktop-first** - Built for Electron, NW.js and local Node.js apps, where native modules are the usual pain
 
 ### Technical Specifications
 
@@ -69,6 +81,19 @@ JexiDB stands out among JavaScript databases by combining **pure JavaScript simp
 - **Persistence**: Manual save functionality ensures data integrity and performance
 - **File Size**: Typically 25-75% smaller than alternatives for repetitive data
 
+### When JexiDB is **not** the right choice
+
+Being explicit about this is cheaper for everyone:
+
+- You need **SQL, joins or a query planner** - use SQLite.
+- You need **multi-writer concurrency or replication** - JexiDB coordinates writers with an optional
+  sentinel and atomic swaps, but it is not a client/server database.
+- You need **very high random-write throughput** - an embedded engine with an append-only log will beat
+  a JSONL file.
+- You are on **Node 22+ and can use the built-in `node:sqlite`** - for many server-side projects that is
+  now the simpler answer. JexiDB's edge is portability across Electron/Node versions, zero build step and
+  predictable memory use, not raw throughput.
+
 ## JexiDB vs Other JavaScript Databases
 
 | Database | Pure JS | Disk Persistence | Memory Usage | Data Structure | Best Use Case |
@@ -80,17 +105,15 @@ JexiDB stands out among JavaScript databases by combining **pure JavaScript simp
 | **PouchDB** | ✅ 100% | ✅ IndexedDB/WebSQL | 🧠 Moderate | 📄 Document-free | Offline-first web apps |
 | **SQLite (WASM)** | ❌ WASM required | ✅ SQLite files | 🧠 Moderate | 📊 SQL Tables | Complex relational data |
 
-### Why Developers Choose JexiDB
-
-**Intelligent Memory Management**: Unlike other JS databases that load entire files into memory, JexiDB uses point reading and streaming operations for unlimited dataset sizes.
-
-**Schema Enforcement**: Provides SQL-like data structure and consistency guarantees in pure JavaScript, without the complexity of traditional databases.
-
-**Desktop-First Architecture**: Built specifically for Electron and NW.js applications, eliminating native dependency issues that complicate desktop deployment.
-
-**Enterprise Performance**: Combines disk persistence with in-memory query speed through compressed indexes and automatic term mapping optimization.
+*Qualitative comparison only, and every entry there is a usable project - pick by constraint, not by
+ranking. SQLite remains the right answer whenever you can afford the native dependency.*
 
 ## Performance Benchmarks
+
+These numbers come from this repository's own benchmark suite (`node benchmark.js`,
+[`scripts/benchmark-array-serialization.js`](scripts/benchmark-array-serialization.js)) on a synthetic
+100,000-record catalog. They are machine- and dataset-dependent: reproduce them on your hardware before
+choosing, and treat them as a rough guide rather than a ranking.
 
 ### Memory Usage Comparison (100,000 records)
 
@@ -150,7 +173,7 @@ JexiDB provides SQL-like structure and data consistency in pure JavaScript, but 
 ### Installation
 
 ```bash
-npm install EdenwareApps/jexidb
+npm install jexidb
 ```
 
 ### Create Your First Database
@@ -493,13 +516,14 @@ MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Support the Project
 
-If JexiDB helps your project, consider supporting its development:
+JexiDB is maintained by one person, alongside other projects. If it saves you time:
 
-- ⭐ **Star on GitHub** - Show your support
-- 🐛 **Report Issues** - Help improve stability
-- 💝 **Donate** - [PayPal](https://www.paypal.com/donate/?item_name=megacubo.tv&cmd=_donations&business=efox.web%40gmail.com)
+- ⭐ **Star the repo** - the cheapest way to help other developers find it
+- 🐛 **Report issues** with a minimal reproduction - that is how most real bugs get fixed
+- 💝 **Sponsor or donate** - [PayPal](https://www.paypal.com/donate/?item_name=jexidb&cmd=_donations&business=efox.web%40gmail.com) - funds the hours that go into maintenance and releases
+- 🧰 **Need it integrated?** Paid support and integration work is available at efox.web@gmail.com
 
-**The Only Pure JS Database with Smart Disk Persistence & Intelligent Memory Management**
+**JexiDB in one line: pure-JS embedded database with on-disk data, on-disk indexes, and reads that only touch what you query.**
 
 **Built by [Edenware](https://edenware.app) with ❤️ for the NodeJS community**
 

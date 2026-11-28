@@ -56,6 +56,10 @@
     "type": "git",
     "url": "git+https://github.com/EdenwareApps/jexidb.git"
   },
+  "funding": {
+    "type": "individual",
+    "url": "https://www.paypal.com/donate/?item_name=jexidb&cmd=_donations&business=efox.web%40gmail.com"
+  },
   "keywords": [
     "couchdb",
     "database",
